@@ -1,0 +1,207 @@
+# Webhook Testing Examples
+
+This file contains sample webhook payloads for testing payment integrations.
+
+## Paystack Webhook Test
+
+```http
+POST http://localhost:3000/api/webhooks/paystack
+Content-Type: application/json
+x-paystack-signature: your_signature_here
+
+{
+  "event": "charge.success",
+  "data": {
+    "id": 123456789,
+    "domain": "test",
+    "status": "success",
+    "reference": "ORD-1234567890-abc123",
+    "amount": 15000,
+    "message": "Approved",
+    "gateway_response": "Successful",
+    "paid_at": "2025-03-15T10:30:00.000Z",
+    "created_at": "2025-03-15T10:25:00.000Z",
+    "channel": "card",
+    "currency": "GHS",
+    "ip_address": "192.168.1.1",
+    "metadata": {
+      "order_id": "uuid-here",
+      "event_id": "uuid-here"
+    },
+    "customer": {
+      "id": 12345,
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john@example.com",
+      "phone": "+233123456789"
+    }
+  }
+}
+```
+
+## Flutterwave Webhook Test
+
+```http
+POST http://localhost:3000/api/webhooks/flutterwave
+Content-Type: application/json
+verif-hash: your_signature_here
+
+{
+  "event": "charge.completed",
+  "data": {
+    "id": 123456789,
+    "tx_ref": "ORD-1234567890-abc123",
+    "flw_ref": "FLW-123456789",
+    "device_fingerprint": "fingerprint",
+    "amount": 15000,
+    "currency": "GHS",
+    "charged_amount": 15000,
+    "app_fee": 150,
+    "merchant_fee": 0,
+    "processor_response": "Successful",
+    "auth_model": "card",
+    "card": {
+      "first_6digits": "123456",
+      "last_4digits": "7890",
+      "issuer": "VISA",
+      "country": "GH",
+      "type": "DEBIT",
+      "expiry": "09/25"
+    },
+    "created_at": "2025-03-15T10:25:00.000Z",
+    "status": "successful",
+    "payment_type": "card",
+    "fraud_status": "ok",
+    "charge_type": "normal",
+    "is_successful": true,
+    "country": "GH",
+    "customer": {
+      "id": 12345,
+      "name": "John Doe",
+      "phone_number": "+233123456789",
+      "email": "john@example.com"
+    }
+  }
+}
+```
+
+## Stripe Webhook Test
+
+```http
+POST http://localhost:3000/api/webhooks/stripe
+Content-Type: application/json
+stripe-signature: your_signature_here
+
+{
+  "id": "evt_1234567890",
+  "object": "event",
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_1234567890",
+      "object": "payment_intent",
+      "amount": 15000,
+      "currency": "ghs",
+      "status": "succeeded",
+      "client_secret": "pi_1234567890_secret_abc123",
+      "metadata": {
+        "order_id": "uuid-here",
+        "event_id": "uuid-here"
+      },
+      "receipt_email": "john@example.com",
+      "created": 1647337500
+    }
+  }
+}
+```
+
+## Testing with curl
+
+### Paystack
+```bash
+curl -X POST http://localhost:3000/api/webhooks/paystack \
+  -H "Content-Type: application/json" \
+  -H "x-paystack-signature: your_signature" \
+  -d '{
+    "event": "charge.success",
+    "data": {
+      "id": 123456789,
+      "status": "success",
+      "reference": "ORD-1234567890-abc123",
+      "amount": 15000,
+      "currency": "GHS",
+      "metadata": {
+        "order_id": "test-order-id"
+      }
+    }
+  }'
+```
+
+### Flutterwave
+```bash
+curl -X POST http://localhost:3000/api/webhooks/flutterwave \
+  -H "Content-Type: application/json" \
+  -H "verif-hash: your_signature" \
+  -d '{
+    "event": "charge.completed",
+    "data": {
+      "id": 123456789,
+      "tx_ref": "ORD-1234567890-abc123",
+      "amount": 15000,
+      "currency": "GHS",
+      "status": "successful",
+      "is_successful": true
+    }
+  }'
+```
+
+### Stripe
+```bash
+curl -X POST http://localhost:3000/api/webhooks/stripe \
+  -H "Content-Type: application/json" \
+  -H "stripe-signature: your_signature" \
+  -d '{
+    "id": "evt_1234567890",
+    "object": "event",
+    "type": "payment_intent.succeeded",
+    "data": {
+      "object": {
+        "id": "pi_1234567890",
+        "amount": 15000,
+        "currency": "ghs",
+        "status": "succeeded",
+        "metadata": {
+          "order_id": "test-order-id"
+        }
+      }
+    }
+  }'
+```
+
+## Webhook Setup Notes
+
+### Paystack
+1. Go to Paystack Dashboard → Settings → Webhooks
+2. Add webhook URL: `https://yourdomain.com/api/webhooks/paystack`
+3. Select events: `charge.success`, `charge.failed`
+4. Copy the webhook secret and add to environment variables
+
+### Flutterwave
+1. Go to Flutterwave Dashboard → Settings → Webhooks
+2. Add webhook URL: `https://yourdomain.com/api/webhooks/flutterwave`
+3. Select events: `charge.completed`, `charge.failed`
+4. Copy the webhook secret and add to environment variables
+
+### Stripe
+1. Go to Stripe Dashboard → Developers → Webhooks
+2. Add endpoint: `https://yourdomain.com/api/webhooks/stripe`
+3. Select events: `payment_intent.succeeded`, `payment_intent.payment_failed`, `checkout.session.completed`
+4. Copy the webhook signing secret and add to environment variables
+
+## Local Testing with ngrok
+
+1. Install ngrok: `npm install -g ngrok`
+2. Start your local server: `npm run dev`
+3. Expose local server: `ngrok http 3000`
+4. Use the ngrok URL in webhook configurations
+5. Test webhooks using the examples above
